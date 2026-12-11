@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend teszt – gyakorló kvíz</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#eef3f9}
+*{box-sizing:border-box}body{margin:0;padding:24px 14px;min-height:100vh}
+main{max-width:850px;margin:auto;background:white;border-radius:18px;padding:clamp(18px,4vw,34px);box-shadow:0 12px 40px #19345a18}
+h1{margin:0 0 8px;font-size:clamp(1.5rem,4vw,2rem)}.sub{color:#596579;margin:0 0 22px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#596579;font-size:.95rem}
+.track{height:8px;background:#e6ebf2;border-radius:20px;overflow:hidden;margin:12px 0 26px}.bar{height:100%;width:0;background:#2563eb;transition:width .2s}
+h2{font-size:1.2rem;line-height:1.45;margin:0 0 18px}
+.answers{display:grid;gap:10px}
+.choice{display:flex;gap:12px;align-items:flex-start;border:1px solid #d8dfeb;border-radius:12px;padding:13px 14px;cursor:pointer;line-height:1.45;transition:.15s}
+.choice:hover{border-color:#7398e8;background:#f7f9ff}.choice input{margin-top:4px;accent-color:#2563eb;flex:0 0 auto}
+.choice.selected{border-color:#477be2;background:#f0f5ff}
+.choice.correct{border-color:#15945b;background:#eaf8f0}.choice.wrong{border-color:#d94b4b;background:#fff0f0}
+.feedback{margin-top:18px;padding:14px;border-radius:12px;display:none;line-height:1.5}
+.feedback.good{display:block;background:#eaf8f0;color:#11633e}.feedback.bad{display:block;background:#fff2e8;color:#8a3d12}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer}
+.primary{background:#245bd6;color:white}.secondary{background:#e9eef6;color:#26344b}button:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:.9rem;color:#68758a;margin-top:12px}
+#result{display:none;text-align:center;padding:18px 0}#result strong{font-size:2rem;display:block;margin:10px}
+@media(max-width:480px){body{padding:10px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Backend teszt – 50 kérdés</h1>
+<p class="sub">Válaszd ki a megfelelő választ vagy válaszokat, majd nyomd meg az „Ellenőrzés” gombot.</p>
+<div id="quiz">
+ <div class="top"><span id="counter"></span><span id="score">Helyes válaszok: 0</span></div>
+ <div class="track"><div class="bar" id="bar"></div></div>
+ <h2 id="question"></h2>
+ <div class="answers" id="answers"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <div class="actions">
+  <button class="primary" id="check">Ellenőrzés</button>
+  <button class="secondary" id="next" disabled>Következő kérdés</button>
+ </div>
+ <p class="note" id="hint"></p>
+</div>
+<div id="result">
+ <h2>Vége a tesztnek!</h2>
+ <strong id="finalScore"></strong>
+ <p id="finalText"></p>
+ <button class="primary" id="restart">Újrakezdés</button>
+</div>
+</main>
+<script>
+const questions = [{"question": "1. Mi a backend elsődleges feladata?", "options": [{"text": "a felhasználói adatainak kezelése", "correct": false}, {"text": "az üzleti logika és adatkezelés megvalósítása", "correct": true}, {"text": "HTML oldalak generálása", "correct": false}, {"text": "a klienstől érkező adatok transzformálása", "correct": false}]}, {"question": "2. Mit jelent a CRUD rövidítés?", "options": [{"text": "Create, Read, Update, Delete", "correct": true}, {"text": "Create, Retrieve, Update, Dispose", "correct": false}, {"text": "Create, Read, Update, Dispose", "correct": false}, {"text": "Create, Retrieve, Update, Delete", "correct": false}]}, {"question": "3. Mit jelent a REST?", "options": [{"text": "Representational State Transfer", "correct": true}, {"text": "Remote Service Technology", "correct": false}, {"text": "Request State Transport", "correct": false}, {"text": "Resource Service Transfer", "correct": false}]}, {"question": "4. Mi az autorizáció (authorization)?", "options": [{"text": "a felhasználó azonosítása", "correct": false}, {"text": "írási jogosulság ellenőrzése", "correct": false}, {"text": "a jogosultság ellenőrzése", "correct": true}, {"text": "a felhasználó hitelesítése", "correct": false}]}, {"question": "5. Mi az autentikáció (authentication)?", "options": [{"text": "a jogosultság ellenőrzése", "correct": false}, {"text": "az eredetiség ellenőrzése", "correct": false}, {"text": "a felhasználó azonosítása", "correct": true}, {"text": "a felhasználó beléptetése a rendszerbe", "correct": false}]}, {"question": "6. Mi a HTTP rövidítés jelentése?", "options": [{"text": "Hyper Text Transmitter Procedure", "correct": false}, {"text": "Hyper Text Transmitter Protocol", "correct": false}, {"text": "Hyper Text Transfer Protocol", "correct": true}, {"text": "HTML Transfer Protocol", "correct": false}]}, {"question": "7. Mi a HTTPS célja?", "options": [{"text": "a teljes kommunikáció titkosítása", "correct": true}, {"text": "az adatforgalom tömörítése", "correct": false}, {"text": "munkafolyamat (session) kezelés", "correct": false}, {"text": "az adatforgalom titkosítása", "correct": false}]}, {"question": "8. Melyik HTTP metódus az olvasás művelet?", "options": [{"text": "GET", "correct": true}, {"text": "POST", "correct": false}, {"text": "PUT", "correct": false}, {"text": "DELETE", "correct": false}]}, {"question": "9. Melyik HTTP metódus módosítja a teljes erőforrást?", "options": [{"text": "GET", "correct": false}, {"text": "POST", "correct": false}, {"text": "PUT", "correct": true}, {"text": "PATCH", "correct": false}]}, {"question": "10. Melyik HTTP metódus töröl adatot?", "options": [{"text": "GET", "correct": false}, {"text": "POST", "correct": false}, {"text": "PUT", "correct": false}, {"text": "DELETE", "correct": true}]}, {"question": "11. Milyen elemei lehetnek egy HTTP kérésnek?", "options": [{"text": "metódus", "correct": true}, {"text": "fejlécek", "correct": true}, {"text": "törzs", "correct": true}, {"text": "nyugta", "correct": false}]}, {"question": "12. Mit jelent a 400 Bad Request?", "options": [{"text": "hozzáférési hiba", "correct": false}, {"text": "hibás adatok", "correct": true}, {"text": "érvénytelen metódus", "correct": false}, {"text": "hibás verzió", "correct": false}]}, {"question": "13. Mit jelent a 403 Forbidden?", "options": [{"text": "nincs erőforrás", "correct": false}, {"text": "rossz URL", "correct": false}, {"text": "hibás autorizáció", "correct": true}, {"text": "hibás adatok", "correct": false}]}, {"question": "14. Mit jelent az 5xx státuszkód?", "options": [{"text": "szerveroldali hiba", "correct": true}, {"text": "kliensoldali hiba", "correct": false}, {"text": "átirányítás", "correct": false}, {"text": "egyedi hibakód", "correct": false}]}, {"question": "15. Mit jelen a 401 Unauthorized", "options": [{"text": "szerver nem elérhető", "correct": false}, {"text": "jogosultsági hiba", "correct": false}, {"text": "hitelesítési hiba", "correct": true}, {"text": "hibás adatok", "correct": false}]}, {"question": "16. Melyik kód jelent sikeres kérést?", "options": [{"text": "404 Not Found", "correct": false}, {"text": "201 Created", "correct": true}, {"text": "204 No content", "correct": true}, {"text": "304 Not modified", "correct": false}]}, {"question": "17. Melyik HTTP kérés küldése nem igényel adatokat (body)?", "options": [{"text": "GET", "correct": true}, {"text": "UPDATE", "correct": false}, {"text": "OPTIONS", "correct": true}, {"text": "DELETE", "correct": true}]}, {"question": "18. Melyik SQL parancs olvas adatot?", "options": [{"text": "INSERT", "correct": false}, {"text": "SELECT", "correct": true}, {"text": "UPDATE", "correct": false}, {"text": "DELETE", "correct": false}]}, {"question": "19. Melyek a helyes SQL-HTTP párosítások?", "options": [{"text": "UPDATE - PUT", "correct": true}, {"text": "UPDATE - POST", "correct": false}, {"text": "UPDATE - PUT", "correct": false}, {"text": "UPDATE - PATCH", "correct": true}]}, {"question": "20. Mit csinál az INNER JOIN?", "options": [{"text": "csak a kapcsolódó rekordokat adja vissza", "correct": true}, {"text": "minden rekordot visszaad", "correct": false}, {"text": "csak a bal oldalt adja vissza", "correct": false}, {"text": "csak a jobb oldalt adja vissza", "correct": false}]}, {"question": "21. Mit ad vissza a LEFT JOIN?", "options": [{"text": "a bal oldali rekordokat", "correct": true}, {"text": "csak a kapcsolódó rekordokat", "correct": false}, {"text": "a jobb oldalról minden rekordot", "correct": false}, {"text": "a jobb oldalról esetleg NULL rekordokat", "correct": true}]}, {"question": "22. Mire való a GROUP BY?", "options": [{"text": "rekordok összegzésére", "correct": true}, {"text": "rekordok rendezésére", "correct": false}, {"text": "rekordok csoportosítására", "correct": true}, {"text": "rekordok szűrésére", "correct": false}]}, {"question": "23. Mire való a HAVING?", "options": [{"text": "a teljes tábla szűrésére", "correct": false}, {"text": "táblák összekapcsolására", "correct": false}, {"text": "oszlop létrehozására", "correct": false}, {"text": "csoportosított eredmények szűrésére", "correct": true}]}, {"question": "24. Mire használható a LINQ?", "options": [{"text": "adatbázis kezelésre", "correct": false}, {"text": "SQL lekérdezésre", "correct": false}, {"text": "objektumok lekérdezésére", "correct": true}, {"text": "objektumok kezelésére", "correct": false}]}, {"question": "25. Mi igaz a lambda kifejezésre?", "options": [{"text": "sosem névtelen függvény", "correct": false}, {"text": "a szintaxis része", "correct": true}, {"text": "ahol használjuk,", "correct": true}, {"text": "a LINQ része", "correct": false}]}, {"question": "26. Mi az idegen kulcs (Foreign Key)?", "options": [{"text": "másik tábla elsődleges kulcsa", "correct": true}, {"text": "másodlagos kulcs", "correct": false}, {"text": "másik táblán érvényes index", "correct": false}, {"text": "másik tábla idegen kulcsa", "correct": false}]}, {"question": "27. Mi igaz a COMMIT parancsra?", "options": [{"text": "visszagörgeti a műveleteket", "correct": false}, {"text": "véglegesíti a műveleteket", "correct": true}, {"text": "a tranzakció része", "correct": true}, {"text": "lezárja a kapcsolatot", "correct": false}]}, {"question": "28. Mi igaz a ROLLBACK parancsra?", "options": [{"text": "véglegesíti a műveleteket", "correct": false}, {"text": "visszagörgeti a műveleteket", "correct": true}, {"text": "tranzakción kívül is értelmezhető", "correct": false}, {"text": "csak tranzakcióban értelmezhető", "correct": true}]}, {"question": "29. Miért lehet fontos a HTTPS a backend rendszerben?", "options": [{"text": "az adatvédelem miatt", "correct": true}, {"text": "a gyorsabb válaszadás miatt", "correct": false}, {"text": "a kliens azonosítása miatt", "correct": true}, {"text": "nincs szükség tokenre", "correct": false}]}, {"question": "30. Milyen feladatai lehetnek egy web API-nak?", "options": [{"text": "SQL adatok lekérdezése", "correct": true}, {"text": "hálózati forgalom kezelése", "correct": false}, {"text": "JavaScript futtatása böngészőben", "correct": false}, {"text": "kommunikáció más API rendszerekkel", "correct": true}]}, {"question": "31. Mi igaz az autentikációra és autorizációra?", "options": [{"text": "az autentikáció megelőzi az autorizációt", "correct": true}, {"text": "az autorizáció megelőzi az autentikációt", "correct": false}, {"text": "az autorizáció a jogosultságot,", "correct": true}, {"text": "az autorizáció a hitelességet,", "correct": false}]}, {"question": "32. Mit jelent a 404 Not Found?", "options": [{"text": "hibás klienskérés", "correct": false}, {"text": "nem található erőforrás", "correct": true}, {"text": "nincs jogosultság", "correct": false}, {"text": "szerveroldali hiba", "correct": false}]}, {"question": "33. Mire való az UPDATE SQL parancs?", "options": [{"text": "meglévő adatok módosítására", "correct": true}, {"text": "táblák törlésére", "correct": false}, {"text": "adatok lekérdezésére", "correct": false}, {"text": "új rekordok beszúrására", "correct": false}]}, {"question": "34. Mire szolgál a Select LINQ metódus?", "options": [{"text": "A bemeneti listából új listát hoz létre, amelynek elemeinek típusát a paraméterként\n                megadott függvény határozza meg.", "correct": true}, {"text": "A bemeneti listát úgy módosítja, hogy az elemeit olyan eltérő típusú elemekre\n                cseréli, melyeknek a paraméterként megadott függvény határozza meg.", "correct": false}, {"text": "A bemeneti listából új listát hoz létre, amely csak a paraméterként megadott függvény\n                által kiszűrt elemeket tartalmazza.", "correct": false}, {"text": "Nincs is ilyen LINQ metódus!", "correct": false}]}, {"question": "35. Hogyan működik az OUTER JOIN?", "options": [{"text": "A kapcsolódó rekordokon túl a kapcsolódás nélküli sorokat is visszaadja. A\n                kapcsolódási sorokban a hiányzó mezők értéke \"?\" lesz.", "correct": false}, {"text": "Csak a kapcsolódás nélküli sorokat adja vissza. A kapcsolódási sorokban a hiányzó\n                mezők értéke NULL lesz.", "correct": false}, {"text": "A kapcsolódó rekordokon túl a kapcsolódás nélküli sorokat is visszaadja. A\n                kapcsolódási sorokban a hiányzó mezők értéke NULL lesz.", "correct": true}, {"text": "Nincsen ilyen JOIN típus!", "correct": false}]}, {"question": "36. Egy LEFT OUTER JOIN és egy RIGHT OUTER JOIN mindig felcserélhető.", "options": [{"text": "Igaz, mert a LEFT/RIGHT szavak csak a táblák sorrendjét adják meg.", "correct": true}, {"text": "Igen, mert az OUTER JOIN mindig szimmetrikus.", "correct": false}, {"text": "Nem, mert az OUTER JOIN nem szimmetrikus.", "correct": false}, {"text": "Rossz a kérdés, mert csak LEFT/RIGHT INNER JOIN létezik.", "correct": false}]}, {"question": "37. Mik szerepelhetnek", "options": [{"text": "tetszőleges oszlop neve", "correct": false}, {"text": "a csoportosított oszlopok nevei", "correct": true}, {"text": "oszlopfüggvények", "correct": true}, {"text": "konstansok", "correct": true}]}, {"question": "38. Milyen feladatai lehetnek egy middleware rendszernek?", "options": [{"text": "adatok átalakítása", "correct": true}, {"text": "naplózás", "correct": true}, {"text": "munkafolyamat kezelése", "correct": true}, {"text": "általános hibakezelés", "correct": true}]}, {"question": "39. Mi a web API általános feladata?", "options": [{"text": "a szerver állapotának felügyelete a weben keresztül", "correct": false}, {"text": "erőforrások elérhetővé tétele a weben keresztül", "correct": true}, {"text": "adatbázis elérhetővé tétele weben keresztül", "correct": false}, {"text": "fájlok kiszolgálása weben keresztül", "correct": false}]}, {"question": "40. Mi jellemző a szerveroldali sessionre?", "options": [{"text": "szerveren tárolt állapot", "correct": true}, {"text": "kliensnél tárolt adat", "correct": false}, {"text": "szerveroldali azonosítóhoz kötött", "correct": true}, {"text": "szerveroldali állapot nélküli kapcsolat", "correct": false}]}, {"question": "41. Mi jellemző a munkafolyamat", "options": [{"text": "szerveren tárolt állapot", "correct": false}, {"text": "kliensnél tárolt,", "correct": true}, {"text": "csak egy kódolt azonosítóból áll", "correct": false}, {"text": "szerver állapotát", "correct": true}]}, {"question": "42. Mi a terheléskiegyenlítés egyik alapelve a skálázásban?", "options": [{"text": "kérések kiosztása szabad szervereknek központi tárból", "correct": true}, {"text": "összes kérés irányítása egy fő szerverhez", "correct": false}, {"text": "felhasználói tokenek újraaláírása minden percben", "correct": false}, {"text": "ORM kikapcsolása nagy terhelés esetén", "correct": false}]}, {"question": "43. Melyik feladat tipikus middleware funkció?", "options": [{"text": "erőforrás kérések jogosultsága", "correct": true}, {"text": "felhasználó adatainak tárolása", "correct": false}, {"text": "adatbázis kezelése", "correct": false}, {"text": "fájlok kiszolgálása", "correct": false}]}, {"question": "44. Mivel titkosítják a HTTPS kommunikációt?", "options": [{"text": "AES, TLS", "correct": false}, {"text": "TLS, SSL", "correct": true}, {"text": "RLE, RSA", "correct": false}, {"text": "tetszőleges titkosítás használható", "correct": false}]}, {"question": "45. Mi jellemző egy JWT tokenre?", "options": [{"text": "Java Web Token a jelentése", "correct": false}, {"text": "kódolt és aláírt (signed)", "correct": true}, {"text": "szerver fájlban tárolt felhasználói állapot", "correct": false}, {"text": "adatokat tárolhat a kliensről, a felhasználóról", "correct": true}]}, {"question": "46. Mi igaz a LINQ Where metódusára?", "options": [{"text": "a kimeneti listának mindig annyi eleme lesz mint a bemenetinek", "correct": false}, {"text": "a kimeneti listának lehet annyi eleme mint a bemenetinek", "correct": true}, {"text": "a kimeneti lista elemeinek típusa a metódus paraméterétől függ", "correct": false}, {"text": "a kimeneti lista elemeinek típusa nem függ a metódus paraméterétől", "correct": true}]}, {"question": "47. Mi igaz a LINQ Select metódusára?", "options": [{"text": "a kimeneti listának mindig annyi eleme lesz mint a bemenetinek", "correct": true}, {"text": "a kimeneti listának kevesebb eleme lesz mint a bemenetinek", "correct": false}, {"text": "a kimeneti lista elemeinek típusa a metódus paraméterétől függ", "correct": true}, {"text": "a kimeneti lista elemeinek típusa nem függ a metódus paraméterétől", "correct": false}]}, {"question": "48. Mi igaz az Entityframework rendszerre?", "options": [{"text": "a Microsoft technológiája", "correct": true}, {"text": "ez egy ORM", "correct": true}, {"text": "adatbázis nélkül is használják", "correct": false}, {"text": "csak általa lehet adatbázist kezelni C# projektben", "correct": false}]}, {"question": "49. Mi a függöséginjektálás (dependency injection)?", "options": [{"text": "szükséges objektumok automatikus létrehozása és átadása", "correct": true}, {"text": "függőségi csomagok automatikus telepítése", "correct": false}, {"text": "előre megadott függvények automatikus meghívása", "correct": false}, {"text": "programozásban ismeretlen fogalom", "correct": false}]}, {"question": "50. Hány éves a pásztor?", "options": [{"text": "42!", "correct": true}, {"text": "Honnan tudjam?", "correct": false}, {"text": "A kecskék számának köbgyökének kétszerese.", "correct": false}, {"text": "Kérek egy sört!", "correct": false}]}];
+let index=0, score=0, checked=false;
+const $=id=>document.getElementById(id);
+function render(){
+ const q=questions[index]; checked=false;
+ $("counter").textContent=`${index+1}. / ${questions.length} kérdés`;
+ $("score").textContent=`Helyes válaszok: ${score}`;
+ $("bar").style.width=`${index/questions.length*100}%`;
+ $("question").textContent=q.question;
+ $("answers").innerHTML="";
+ const multi=q.options.filter(o=>o.correct).length>1;
+ $("hint").textContent=multi?"Több helyes válasz is lehet – jelöld be mindet!":"Egy helyes választ jelölj meg.";
+ q.options.forEach((o,i)=>{
+  const label=document.createElement("label"); label.className="choice";
+  const input=document.createElement("input"); input.type=multi?"checkbox":"radio"; input.name="answer"; input.value=i;
+  const span=document.createElement("span"); span.textContent=o.text;
+  label.append(input,span); $("answers").append(label);
+ });
+ $("feedback").className="feedback"; $("feedback").textContent="";
+ $("check").disabled=false; $("next").disabled=true;
+ $("next").textContent=index===questions.length-1?"Eredmény":"Következő kérdés";
+}
+function check(){
+ if(checked)return;
+ const q=questions[index], selected=[...document.querySelectorAll('#answers input:checked')].map(x=>Number(x.value));
+ if(!selected.length){$("feedback").className="feedback bad";$("feedback").textContent="Előbb válassz ki legalább egy választ!";return;}
+ checked=true;
+ const correct=q.options.map((o,i)=>o.correct?i:null).filter(x=>x!==null);
+ const isCorrect=selected.length===correct.length && selected.every(x=>correct.includes(x));
+ if(isCorrect)score++;
+ [...$("answers").children].forEach((label,i)=>{
+  const input=label.querySelector("input"); input.disabled=true;
+  if(q.options[i].correct)label.classList.add("correct");
+  else if(input.checked)label.classList.add("wrong");
+ });
+ $("feedback").className="feedback "+(isCorrect?"good":"bad");
+ $("feedback").textContent=isCorrect?"Helyes válasz!":"Nem egészen. A zölddel jelölt válasz(ok) a helyes(ek).";
+ $("score").textContent=`Helyes válaszok: ${score}`;
+ $("check").disabled=true; $("next").disabled=false;
+}
+function next(){
+ if(!checked)return;
+ if(index<questions.length-1){index++;render();return;}
+ $("quiz").style.display="none";$("result").style.display="block";
+ $("finalScore").textContent=`${score} / ${questions.length}`;
+ $("finalText").textContent=`${Math.round(score/questions.length*100)}%-os eredmény.`;
+ $("bar").style.width="100%";
+}
+$("check").addEventListener("click",check);
+$("next").addEventListener("click",next);
+$("restart").addEventListener("click",()=>{index=0;score=0;$("result").style.display="none";$("quiz").style.display="block";render();});
+render();
+</script>
+</body></html>
